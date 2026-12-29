@@ -26,13 +26,26 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Install Android SDK
+      - name: Locate and install Android SDK packages
         shell: bash
         run: |
           SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           echo "Android SDK: $SDK_ROOT"
-          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses
-          sdkmanager --sdk_root="$SDK_ROOT" \
+
+          SDKMANAGER="$(find "$SDK_ROOT" -type f -name sdkmanager -print -quit)"
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager was not found in Android SDK"
+            find "$SDK_ROOT" -maxdepth 4 -type d
+            exit 1
+          fi
+
+          echo "Using: $SDKMANAGER"
+          export PATH="$(dirname "$SDKMANAGER"):$PATH"
+
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses || true
+
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
             "platforms;android-35" \
             "build-tools;35.0.0"
 
